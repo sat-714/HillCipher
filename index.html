@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hill Cipher Lab — Шифрование Хилла</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #121212;
+            --card-bg: #1e1e1e;
+            --header-bg: #252525;
+            --text: #e0e0e0;
+            --text-muted: #a0a0a0;
+            --border: #333;
+            --primary: #4dabf7;
+            --primary-dark: #339af0;
+            --danger: #ff6b6b;
+            --success: #69db7c;
+            --warning: #fcc419;
+            --encrypt-color: #4dabf7;
+            --decrypt-color: #69db7c;
+            --monospace: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 24px 0;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+        header h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--encrypt-color), var(--decrypt-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        header .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border);
+        }
+        .card h2 {
+            font-size: 1.4rem;
+            margin-bottom: 16px;
+            color: var(--primary);
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            background: #2a2a2a;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-family: var(--monospace);
+            font-size: 0.95rem;
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 10px 14px;
+            background: #2a2a2a;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        input::placeholder {
+            color: #666;
+        }
+
+        button {
+            background: var(--primary);
+            color: #000;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            border: none;
+        }
+        button:hover {
+            background: var(--primary-dark);
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-danger:hover { background: #ff5252; }
+
+        .btn-success { background: var(--success); color: #000; }
+        .btn-success:hover { background: #51cf66; }
+
+        .btn-warning { background: var(--warning); color: #000; }
+        .btn-warning:hover { background: #e6b800; }
+
+        .btn-encrypt { background: var(--encrypt-color); color: #000; }
+        .btn-encrypt:hover { background: #339af0; }
+
+        .btn-decrypt { background: var(--decrypt-color); color: #000; }
+        .btn-decrypt:hover { background: #51cf66; }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn-group button {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .operation-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .result-box, .history-item {
+            background: #252525;
+            border: 1px solid #3a3a3a;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+            font-family: var(--monospace);
+            font-size: 0.95rem;
+            white-space: pre-wrap;
+            word-break: break-all;
+            overflow-x: auto;
+        }
+        .result-box strong, .history-item strong {
+            color: var(--primary);
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #3a3a3a;
+        }
+        .result-label {
+            color: var(--text-muted);
+            font-weight: 600;
+            min-width: 100px;
+        }
+        .result-value {
+            flex: 1;
+            word-break: break-all;
+        }
+
+        .notification {
+            text-align: center;
+            padding: 12px;
+            color: var(--text-muted);
+            font-style: italic;
+            margin-top: 10px;
+            min-height: 24px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .auth-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .auth-section {
+            border: 1px solid var(--border);
+            padding: 20px;
+            border-radius: 8px;
+        }
+        .auth-section h3 {
+            margin-bottom: 15px;
+            color: var(--primary);
+            font-size: 1.2rem;
+        }
+
+        .user-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 15px;
+            background: rgba(77, 171, 247, 0.1);
+            border-radius: 8px;
+            border: 1px solid var(--primary);
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .server-info {
+            margin-top: 12px;
+            padding: 12px;
+            background: rgba(77, 171, 247, 0.1);
+            border: 1px solid var(--primary);
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+        .server-info a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+        .server-info a:hover {
+            text-decoration: underline;
+        }
+
+        .history-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+        .history-actions button {
+            flex: 1;
+            min-width: 80px;
+            font-size: 0.9rem;
+        }
+
+        .operation-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-right: 8px;
+        }
+        .encrypt-badge { background: var(--encrypt-color); color: #000; }
+        .decrypt-badge { background: var(--decrypt-color); color: #000; }
+
+        .textarea-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        /* Новые стили для быстрого шифрования на странице авторизации */
+        .quick-cipher-section {
+            background: rgba(77, 171, 247, 0.05);
+            border: 1px solid rgba(77, 171, 247, 0.3);
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .language-selector {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 16px;
+            padding: 10px;
+            background: #2a2a2a;
+            border-radius: 6px;
+        }
+        
+        .language-selector label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            color: var(--text);
+            font-weight: normal;
+        }
+        
+        .language-selector input[type="radio"] {
+            width: auto;
+            margin: 0;
+        }
+        
+        .quick-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        /* Стили для формы смены пароля */
+        .password-change-form {
+            display: grid;
+            gap: 16px;
+        }
+        
+        /* Стили для MessageBox */
+        .messagebox-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.2s ease;
+        }
+        
+        .messagebox {
+            background: var(--card-bg);
+            border-radius: 12px;
+            width: 90%;
+            max-width: 400px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            animation: slideUp 0.3s ease;
+            border: 1px solid var(--border);
+        }
+        
+        .messagebox-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .messagebox-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+        
+        .messagebox-icon.error { background: rgba(255, 107, 107, 0.2); color: var(--danger); }
+        .messagebox-icon.success { background: rgba(105, 219, 124, 0.2); color: var(--success); }
+        .messagebox-icon.warning { background: rgba(252, 196, 25, 0.2); color: var(--warning); }
+        .messagebox-icon.info { background: rgba(77, 171, 247, 0.2); color: var(--primary); }
+        
+        .messagebox-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+        
+        .messagebox-content {
+            padding: 20px;
+            color: var(--text);
+            line-height: 1.5;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .messagebox-buttons {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        
+        .messagebox-buttons button {
+            width: auto;
+            min-width: 80px;
+            padding: 8px 16px;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        @media (max-width: 768px) {
+            .auth-form,
+            .textarea-group,
+            .operation-buttons,
+            .quick-buttons {
+                grid-template-columns: 1fr;
+            }
+            .user-panel {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .language-selector {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔐 Hill Cipher Laboratory</h1>
+            <div class="subtitle">Шифрование и расшифрование с использованием шифра Хилла</div>
+            <div class="server-info">
+                🔗 Сервер: <a href="http://localhost:5000" target="_blank" id="serverLink">http://localhost:5000</a>
+                <button onclick="testServerConnection()" style="width: auto; padding: 4px 8px; margin-left: 10px; font-size: 0.8rem;">
+                    Проверить подключение
+                </button>
+                <span id="serverStatus" style="margin-left: 10px;">🟡 Не проверено</span>
+            </div>
+        </header>
+
+        <!-- Авторизация + БЫСТРАЯ ШИФРОВКА -->
+        <div id="authSection" class="card">
+            <h2>🔐 Аутентификация</h2>
+            <div class="auth-form">
+                <div class="auth-section">
+                    <h3>Вход в систему</h3>
+                    <div class="form-group">
+                        <label for="loginUsername">Логин</label>
+                        <input type="text" id="loginUsername" placeholder="Ваш логин" />
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Пароль</label>
+                        <input type="password" id="loginPassword" placeholder="Ваш пароль" />
+                    </div>
+                    <button onclick="login()" class="btn-success">Войти</button>
+                </div>
+                <div class="auth-section">
+                    <h3>Регистрация</h3>
+                    <div class="form-group">
+                        <label for="regUsername">Новый логин</label>
+                        <input type="text" id="regUsername" placeholder="Логин (уникальный)" />
+                    </div>
+                    <div class="form-group">
+                        <label for="regPassword">Новый пароль</label>
+                        <input type="password" id="regPassword" placeholder="6+ символов, буквы+цифры" />
+                    </div>
+                    <button onclick="register()" class="btn-primary">Зарегистрироваться</button>
+                </div>
+            </div>
+
+            <!-- БЫСТРОЕ ШИФРОВАНИЕ (на странице авторизации) -->
+            <div class="quick-cipher-section">
+                <h3 style="color: var(--primary); margin-bottom: 16px;">⚡ Быстрое шифрование / расшифрование</h3>
+                <div style="color: var(--text-muted); margin-bottom: 16px; font-size: 0.9rem;">
+                    Попробуйте шифр Хилла прямо сейчас! Работает без регистрации.
+                </div>
+                
+                <div class="form-group">
+                    <label for="quickText">Текст для обработки</label>
+                    <textarea id="quickText" placeholder="Введите текст для шифрования или расшифрования..."></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="quickKey">Ключ шифрования</label>
+                    <input type="text" id="quickKey" placeholder="Введите ключ (строка)" />
+                </div>
+                
+                <div class="form-group">
+                    <label>Выберите язык:</label>
+                    <div class="language-selector">
+                        <label>
+                            <input type="radio" name="quickLanguage" value="en" checked /> 🇺🇸 Английский
+                        </label>
+                        <label>
+                            <input type="radio" name="quickLanguage" value="ru" /> 🇷🇺 Русский
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="quick-buttons">
+                    <button onclick="quickEncryptText()" class="btn-encrypt">⚡ Быстро зашифровать</button>
+                    <button onclick="quickDecryptText()" class="btn-decrypt">⚡ Быстро расшифровать</button>
+                </div>
+                
+                <div id="quickCipherResult" class="hidden">
+                    <div class="result-box">
+                        <div class="result-row">
+                            <div class="result-label">Операция:</div>
+                            <div class="result-value"><span id="quickOperationDisplay">—</span></div>
+                        </div>
+                        <div class="result-row">
+                            <div class="result-label">Исходный текст:</div>
+                            <div class="result-value" id="quickOriginalDisplay">—</div>
+                        </div>
+                        <div class="result-row">
+                            <div class="result-label">Результат:</div>
+                            <div class="result-value" id="quickResultDisplay">—</div>
+                        </div>
+                        <div class="result-row">
+                            <div class="result-label">Использованный ключ:</div>
+                            <div class="result-value" id="quickKeyDisplay">—</div>
+                        </div>
+                        <div class="result-row">
+                            <div class="result-label">Язык:</div>
+                            <div class="result-value" id="quickLanguageDisplay">—</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Панель пользователя -->
+        <div id="userPanel" class="card hidden">
+            <div class="user-panel">
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div>
+                        <div>👤 <strong id="usernameDisplay">—</strong></div>
+                        <div style="font-size: 0.9rem; color: var(--text-muted);">ID: <span id="userIdDisplay">—</span></div>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button class="btn-warning" onclick="loadHistory()">🔄 Обновить историю</button>
+                    <button class="btn-danger" onclick="logout()">🚪 Выйти</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Основные операции с шифром (только для авторизованных) -->
+        <div id="cipherSection" class="card hidden">
+            <h2>🔐 Шифрование / Расшифрование (с сохранением в историю)</h2>
+            
+            <div class="form-group">
+                <label for="cipherText">Текст для обработки</label>
+                <textarea id="cipherText" placeholder="Введите текст для шифрования или расшифрования..."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="cipherKey">Ключ шифрования</label>
+                <input type="text" id="cipherKey" placeholder="Введите ключ (строка)" />
+            </div>
+            
+            <div class="form-group">
+                <label>Выберите язык:</label>
+                <div class="language-selector">
+                    <label>
+                        <input type="radio" name="cipherLanguage" value="en" checked /> 🇺🇸 Английский
+                    </label>
+                    <label>
+                        <input type="radio" name="cipherLanguage" value="ru" /> 🇷🇺 Русский
+                    </label>
+                </div>
+            </div>
+            
+            <div class="operation-buttons">
+                <button onclick="encryptText()" class="btn-encrypt">🔒 Зашифровать</button>
+                <button onclick="decryptText()" class="btn-decrypt">🔓 Расшифровать</button>
+            </div>
+            
+            <div id="cipherResult" class="hidden">
+                <div class="result-box">
+                    <div class="result-row">
+                        <div class="result-label">Операция:</div>
+                        <div class="result-value"><span id="operationDisplay">—</span></div>
+                    </div>
+                    <div class="result-row">
+                        <div class="result-label">Исходный текст:</div>
+                        <div class="result-value" id="originalDisplay">—</div>
+                    </div>
+                    <div class="result-row">
+                        <div class="result-label">Результат:</div>
+                        <div class="result-value" id="resultDisplay">—</div>
+                    </div>
+                    <div class="result-row">
+                        <div class="result-label">Использованный ключ:</div>
+                        <div class="result-value" id="keyDisplay">—</div>
+                    </div>
+                    <div class="result-row">
+                        <div class="result-label">Язык:</div>
+                        <div class="result-value" id="languageDisplay">—</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- История операций -->
+        <div id="historySection" class="card hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
+                <h2>📜 История операций</h2>
+                <div class="btn-group">
+                    <button onclick="loadHistory()">🔄 Обновить</button>
+                    <button class="btn-danger" onclick="clearHistory()">🗑️ Очистить всё</button>
+                </div>
+            </div>
+            
+            <div id="historyContent">
+                <p style="text-align: center; color: var(--text-muted);">Загрузите историю...</p>
+            </div>
+        </div>
+
+        <!-- Смена пароля -->
+        <div id="pwdSection" class="card hidden">
+            <h2>🔑 Смена пароля</h2>
+            <div class="password-change-form">
+                <div class="form-group">
+                    <label for="oldPassword">Старый пароль</label>
+                    <input type="password" id="oldPassword" placeholder="Введите текущий пароль" />
+                </div>
+                <div class="form-group">
+                    <label for="newPassword">Новый пароль</label>
+                    <input type="password" id="newPassword" placeholder="Минимум 6 символов, буквы + цифры" />
+                </div>
+                <div class="form-group">
+                    <label for="confirmPassword">Подтвердите новый пароль</label>
+                    <input type="password" id="confirmPassword" placeholder="Повторите новый пароль" />
+                </div>
+                <button onclick="changePassword()" class="btn-warning">Обновить пароль</button>
+            </div>
+        </div>
+
+        <!-- Уведомления -->
+        <div class="notification" id="notificationArea">
+            Добро пожаловать в лабораторию шифра Хилла! Теперь доступно быстрое шифрование без регистрации и поддержка русского языка!
+        </div>
+    </div>
+
+    <script>
+        // ========== КОНФИГУРАЦИЯ СЕРВЕРА ==========
+        const SERVER_URL = 'http://localhost:5000';
+        const API_BASE = 'http://localhost:5000';
+        
+        let authToken = null;
+        let currentUsername = null;
+        let currentUserId = null;
+
+        // ========== КАСТОМНЫЙ MESSAGEBOX ==========
+        function showMessageBox(options) {
+            const {
+                title,
+                message,
+                type = 'info', // 'error', 'success', 'warning', 'info'
+                buttons = [{ text: 'OK', action: () => {} }],
+                onClose = () => {}
+            } = options;
+
+            // Создаем overlay
+            const overlay = document.createElement('div');
+            overlay.className = 'messagebox-overlay';
+            
+            // Создаем messagebox
+            const messagebox = document.createElement('div');
+            messagebox.className = 'messagebox';
+            
+            // Иконка в зависимости от типа
+            let icon = 'ℹ️';
+            let iconClass = 'info';
+            switch(type) {
+                case 'error':
+                    icon = '❌';
+                    iconClass = 'error';
+                    break;
+                case 'success':
+                    icon = '✅';
+                    iconClass = 'success';
+                    break;
+                case 'warning':
+                    icon = '⚠️';
+                    iconClass = 'warning';
+                    break;
+                case 'info':
+                    icon = 'ℹ️';
+                    iconClass = 'info';
+                    break;
+            }
+            
+            // Заголовок
+            const header = document.createElement('div');
+            header.className = 'messagebox-header';
+            header.innerHTML = `
+                <div class="messagebox-icon ${iconClass}">${icon}</div>
+                <div class="messagebox-title">${title}</div>
+            `;
+            
+            // Содержимое
+            const content = document.createElement('div');
+            content.className = 'messagebox-content';
+            content.textContent = message;
+            
+            // Кнопки
+            const buttonsDiv = document.createElement('div');
+            buttonsDiv.className = 'messagebox-buttons';
+            
+            buttons.forEach(btn => {
+                const button = document.createElement('button');
+                button.textContent = btn.text;
+                
+                // Цвет кнопки в зависимости от типа
+                if (type === 'error') {
+                    button.className = 'btn-danger';
+                } else if (type === 'success') {
+                    button.className = 'btn-success';
+                } else if (type === 'warning') {
+                    button.className = 'btn-warning';
+                } else {
+                    button.className = 'btn-primary';
+                }
+                
+                button.onclick = () => {
+                    btn.action();
+                    document.body.removeChild(overlay);
+                    onClose();
+                };
+                buttonsDiv.appendChild(button);
+            });
+            
+            // Собираем messagebox
+            messagebox.appendChild(header);
+            messagebox.appendChild(content);
+            messagebox.appendChild(buttonsDiv);
+            overlay.appendChild(messagebox);
+            
+            // Закрытие по клику на overlay
+            overlay.onclick = (e) => {
+                if (e.target === overlay) {
+                    document.body.removeChild(overlay);
+                    onClose();
+                }
+            };
+            
+            // Добавляем в DOM
+            document.body.appendChild(overlay);
+            
+            // Закрытие по Escape
+            const handleEscape = (e) => {
+                if (e.key === 'Escape') {
+                    document.body.removeChild(overlay);
+                    onClose();
+                    document.removeEventListener('keydown', handleEscape);
+                }
+            };
+            document.addEventListener('keydown', handleEscape);
+            
+            // Фокус на первую кнопку
+            setTimeout(() => {
+                if (buttonsDiv.firstChild) {
+                    buttonsDiv.firstChild.focus();
+                }
+            }, 100);
+            
+            return overlay;
+        }
+
+        // Вспомогательные функции для MessageBox
+        function showError(message, title = 'Ошибка') {
+            return showMessageBox({
+                title,
+                message,
+                type: 'error',
+                buttons: [{ text: 'OK', action: () => {} }]
+            });
+        }
+
+        function showSuccess(message, title = 'Успешно') {
+            return showMessageBox({
+                title,
+                message,
+                type: 'success',
+                buttons: [{ text: 'OK', action: () => {} }]
+            });
+        }
+
+        function showWarning(message, title = 'Внимание') {
+            return showMessageBox({
+                title,
+                message,
+                type: 'warning',
+                buttons: [{ text: 'OK', action: () => {} }]
+            });
+        }
+
+        function showInfo(message, title = 'Информация') {
+            return showMessageBox({
+                title,
+                message,
+                type: 'info',
+                buttons: [{ text: 'OK', action: () => {} }]
+            });
+        }
+
+        function showConfirm(message, title = 'Подтверждение', onConfirm, onCancel = () => {}) {
+            return showMessageBox({
+                title,
+                message,
+                type: 'warning',
+                buttons: [
+                    {
+                        text: 'Отмена',
+                        action: onCancel
+                    },
+                    {
+                        text: 'Подтвердить',
+                        action: onConfirm
+                    }
+                ],
+                onClose: onCancel
+            });
+        }
+
+        // ========== ФУНКЦИИ ДЛЯ ПЕРЕВОДА ОШИБОК СЕРВЕРА ==========
+        function translateServerError(errorMessage) {
+            if (!errorMessage) return 'Неизвестная ошибка';
+            
+            const errorMap = {
+                // Ошибки регистрации
+                'User already exists': 'Такой пользователь уже существует',
+                'User with such login already exists': 'Такой пользователь уже существует',
+                'Пользователь с таким логином уже существует': 'Такой пользователь уже существует',
+                'User already exists with this username': 'Такой пользователь уже существует',
+                
+                // Ошибки авторизации
+                'Unauthorized': 'Неправильный логин или пароль',
+                'Invalid username or password': 'Неправильный логин или пароль',
+                'Неверный логин или пароль': 'Неправильный логин или пароль',
+                
+                // Ошибки смены пароля
+                'Invalid old password': 'Старый пароль неверен',
+                'Неверный старый пароль': 'Старый пароль неверен',
+                'Old password is incorrect': 'Старый пароль неверен',
+                'Wrong old password': 'Старый пароль неверен',
+                
+                // Общие ошибки
+                'Internal Server Error': 'Внутренняя ошибка сервера',
+                'Bad Request': 'Пользователь с таким логином уже существует',
+                'Not Found': 'Ресурс не найден',
+                'Forbidden': 'Доступ запрещен'
+            };
+            
+            // Ищем полное совпадение
+            if (errorMap[errorMessage]) {
+                return errorMap[errorMessage];
+            }
+            
+            // Ищем частичное совпадение (регистронезависимое)
+            const lowerErrorMessage = errorMessage.toLowerCase();
+            for (const [key, value] of Object.entries(errorMap)) {
+                if (lowerErrorMessage.includes(key.toLowerCase())) {
+                    return value;
+                }
+            }
+            
+            // Если не нашли перевод, возвращаем оригинал
+            return errorMessage;
+        }
+
+        // ========== ФУНКЦИЯ ПРОВЕРКИ ПОДКЛЮЧЕНИЯ ==========
+        async function testServerConnection() {
+            const statusElement = document.getElementById('serverStatus');
+            const linkElement = document.getElementById('serverLink');
+            
+            statusElement.textContent = '🟡 Проверка...';
+            statusElement.style.color = 'var(--warning)';
+            
+            try {
+                const response = await fetch(SERVER_URL, {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' }
+                });
+                
+                if (response.ok) {
+                    statusElement.textContent = '🟢 Сервер доступен';
+                    statusElement.style.color = 'var(--success)';
+                    
+                    linkElement.href = SERVER_URL;
+                    linkElement.textContent = SERVER_URL;
+                    
+                    showSuccess('✅ Сервер Hill Cipher готов к работе', 'Подключение установлено');
+                } else {
+                    statusElement.textContent = '🔴 Ошибка сервера';
+                    statusElement.style.color = 'var(--danger)';
+                    showError('❌ Сервер ответил с ошибкой', 'Ошибка подключения');
+                }
+            } catch (error) {
+                statusElement.textContent = '🔴 Недоступен';
+                statusElement.style.color = 'var(--danger)';
+                showError('❌ Не удалось подключиться к серверу\nПроверьте, запущен ли сервер на localhost:5000', 'Ошибка подключения');
+                console.error('Ошибка подключения:', error);
+            }
+        }
+
+        // ========== API CLIENT ==========
+        async function api(method, endpoint, data = null) {
+            let url;
+            if (endpoint.startsWith('/')) {
+                url = `${API_BASE}${endpoint}`;
+            } else if (endpoint.startsWith('http')) {
+                url = endpoint;
+            } else {
+                url = `${API_BASE}/${endpoint}`;
+            }
+            
+            console.log(`API запрос: ${method} ${url}`, data);
+            
+            const config = {
+                method: method.toUpperCase(),
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                }
+            };
+
+            if (authToken) {
+                config.headers['Authorization'] = `Bearer ${authToken}`;
+            }
+
+            if (data) {
+                config.body = JSON.stringify(data);
+            }
+
+            try {
+                const response = await fetch(url, config);
+                console.log(`Ответ сервера: ${response.status} ${response.statusText}`);
+                
+                const text = await response.text();
+                console.log('Текст ответа:', text);
+                
+                let jsonData;
+                try {
+                    jsonData = text ? JSON.parse(text) : {};
+                } catch (e) {
+                    console.error('Ошибка парсинга JSON:', e);
+                    return { 
+                        error: `Ошибка формата ответа: ${text.substring(0, 100)}`,
+                        status: response.status,
+                        raw: text
+                    };
+                }
+                
+                if (!response.ok) {
+                    const translatedError = translateServerError(jsonData.error || jsonData.message || `Ошибка ${response.status}: ${response.statusText}`);
+                    return { 
+                        error: translatedError,
+                        status: response.status,
+                        details: jsonData,
+                        originalError: jsonData.error || jsonData.message
+                    };
+                }
+                
+                return jsonData;
+                
+            } catch (error) {
+                console.error('🌐 Ошибка сети:', error);
+                return { 
+                    error: 'Нет связи с сервером',
+                    details: error.message 
+                };
+            }
+        }
+
+        // ========== РАБОТА С СЕССИЕЙ ==========
+        function saveSession(token, username, userId) {
+            authToken = token;
+            currentUsername = username;
+            currentUserId = userId;
+            localStorage.setItem('authToken', token);
+            localStorage.setItem('username', username);
+            localStorage.setItem('userId', userId);
+            
+            // Обновляем аватар
+            const avatar = document.getElementById('userAvatar');
+            if (avatar && username) {
+                avatar.textContent = username.charAt(0).toUpperCase();
+            }
+        }
+
+        function clearSession() {
+            authToken = null;
+            currentUsername = null;
+            currentUserId = null;
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('username');
+            localStorage.removeItem('userId');
+            updateUIGuest();
+            showInfo('Сессия очищена.', 'Выход из системы');
+        }
+
+        function restoreSession() {
+            const token = localStorage.getItem('authToken');
+            const username = localStorage.getItem('username');
+            const userId = localStorage.getItem('userId');
+            
+            if (token && username && userId) {
+                authToken = token;
+                currentUsername = username;
+                currentUserId = userId;
+                return true;
+            }
+            return false;
+        }
+
+        // ========== UI ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ==========
+        function notify(text) {
+            const notificationArea = document.getElementById('notificationArea');
+            notificationArea.textContent = text;
+            
+            setTimeout(() => {
+                if (notificationArea.textContent === text) {
+                    notificationArea.textContent = '';
+                }
+            }, 5000);
+        }
+
+        function show(id) { 
+            const element = document.getElementById(id);
+            if (element) element.classList.remove('hidden'); 
+        }
+        
+        function hide(id) { 
+            const element = document.getElementById(id);
+            if (element) element.classList.add('hidden'); 
+        }
+
+        function updateUIAuthenticated() {
+            document.getElementById('usernameDisplay').textContent = currentUsername;
+            document.getElementById('userIdDisplay').textContent = currentUserId;
+            
+            // Обновляем аватар
+            const avatar = document.getElementById('userAvatar');
+            if (avatar && currentUsername) {
+                avatar.textContent = currentUsername.charAt(0).toUpperCase();
+            }
+            
+            hide('authSection');
+            show('userPanel');
+            show('cipherSection');
+            show('historySection');
+            show('pwdSection');
+            
+            showSuccess(`Добро пожаловать, ${currentUsername}! Теперь ваши операции сохраняются в историю.`, 'Вход выполнен');
+            loadHistory();
+        }
+
+        function updateUIGuest() {
+            show('authSection');
+            hide('userPanel');
+            hide('cipherSection');
+            hide('historySection');
+            hide('pwdSection');
+            showInfo('Для работы с шифром войдите в систему. Быстрое шифрование доступно без регистрации!', 'Hill Cipher Laboratory');
+        }
+
+        // ========== АВТОРИЗАЦИЯ ==========
+        async function login() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            
+            if (!username || !password) {
+                showWarning('Заполните логин и пароль.', 'Вход в систему');
+                return;
+            }
+            
+            const result = await api('POST', '/api/auth/login', { 
+                Username: username,  // С большой буквы для C#
+                Password: password    // С большой буквы для C#
+            });
+
+            console.log('Результат входа:', result);
+            
+            if (result.token && result.username && result.user_id) {
+                saveSession(result.token, result.username, result.user_id);
+                updateUIAuthenticated();
+                
+                // Очищаем поля
+                document.getElementById('loginUsername').value = '';
+                document.getElementById('loginPassword').value = '';
+            } else {
+                // Переводим ошибку на русский
+                const errorMessage = translateServerError(result.error || 'Неправильный логин или пароль');
+                showError(errorMessage, 'Ошибка входа');
+            }
+        }
+
+        async function register() {
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value;
+            
+            if (!username || !password) {
+                showWarning('Заполните логин и пароль.', 'Регистрация');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showWarning('Пароль должен быть не менее 6 символов', 'Регистрация');
+                return;
+            }
+            
+            const result = await api('POST', '/api/auth/register', { 
+                Username: username,  // С большой буквы для C#
+                Password: password    // С большой буквы для C#
+            });
+            
+            if (result.message) {
+                showSuccess('Регистрация успешна! Теперь войдите.', 'Успешная регистрация');
+                // Очищаем поля регистрации
+                document.getElementById('regUsername').value = '';
+                document.getElementById('regPassword').value = '';
+                // Фокусируемся на поле логина
+                document.getElementById('loginUsername').focus();
+            } else {
+                // Переводим ошибку на русский
+                const errorMessage = translateServerError(result.error || 'Ошибка регистрации');
+                showError(errorMessage, 'Ошибка регистрации');
+            }
+        }
+
+        function logout() {
+            showConfirm(
+                'Вы уверены, что хотите выйти?',
+                'Выход из системы',
+                () => {
+                    clearSession();
+                }
+            );
+        }
+
+        // ========== БЫСТРОЕ ШИФРОВАНИЕ НА СТРАНИЦЕ АВТОРИЗАЦИИ ==========
+        async function quickEncryptText() {
+            const text = document.getElementById('quickText').value.trim();
+            const key = document.getElementById('quickKey').value.trim();
+            const language = document.querySelector('input[name="quickLanguage"]:checked').value;
+            
+            if (!text) {
+                showWarning('Введите текст для шифрования.', 'Быстрое шифрование');
+                return;
+            }
+            
+            if (!key) {
+                showWarning('Введите ключ шифрования.', 'Быстрое шифрование');
+                return;
+            }
+            
+            const result = await api('POST', '/api/quick/encrypt', { 
+                Text: text,      // С большой буквы для C#
+                Key: key,        // С большой буквы для C#
+                Language: language  // С большой буквы для C#
+            });
+            
+            if (result.result) {
+                displayQuickCipherResult(result, 'encrypt');
+            } else {
+                showError(result.error || 'Ошибка быстрого шифрования', 'Ошибка шифрования');
+            }
+        }
+
+        async function quickDecryptText() {
+            const text = document.getElementById('quickText').value.trim();
+            const key = document.getElementById('quickKey').value.trim();
+            const language = document.querySelector('input[name="quickLanguage"]:checked').value;
+            
+            if (!text) {
+                showWarning('Введите текст для расшифрования.', 'Быстрое расшифрование');
+                return;
+            }
+            
+            if (!key) {
+                showWarning('Введите ключ шифрования.', 'Быстрое расшифрование');
+                return;
+            }
+            
+            const result = await api('POST', '/api/quick/decrypt', { 
+                Text: text,      // С большой буквы для C#
+                Key: key,        // С большой буквы для C#
+                Language: language  // С большой буквы для C#
+            });
+            
+            if (result.result) {
+                displayQuickCipherResult(result, 'decrypt');
+            } else {
+                showError(result.error || 'Ошибка быстрого расшифрования', 'Ошибка расшифрования');
+            }
+        }
+
+        function displayQuickCipherResult(result, operation) {
+            const operationName = operation === 'encrypt' ? 'Быстрое шифрование' : 'Быстрое расшифрование';
+            const languageName = result.language === 'ru' ? 'Русский' : 'Английский';
+            
+            document.getElementById('quickOperationDisplay').textContent = operationName;
+            document.getElementById('quickOriginalDisplay').textContent = result.original || '';
+            document.getElementById('quickResultDisplay').textContent = result.result || '';
+            document.getElementById('quickKeyDisplay').textContent = result.key || '';
+            document.getElementById('quickLanguageDisplay').textContent = languageName;
+            
+            // Добавляем иконку операции
+            const operationIcon = operation === 'encrypt' ? '⚡🔒' : '⚡🔓';
+            document.getElementById('quickOperationDisplay').innerHTML = 
+                `<span class="operation-badge ${operation}-badge">${operationIcon} ${operationName}</span>`;
+            
+            show('quickCipherResult');
+            
+            showSuccess(`${operationName} выполнено!`, 'Операция успешна');
+            
+            // Показываем предложение зарегистрироваться для сохранения истории
+            if (!authToken) {
+                setTimeout(() => {
+                    showInfo('Для сохранения операций в историю зарегистрируйтесь или войдите в систему.', 'Сохраняйте историю');
+                }, 3000);
+            }
+        }
+
+        // ========== ШИФРОВАНИЕ С АВТОРИЗАЦИЕЙ (СОХРАНЯЕТ В ИСТОРИЮ) ==========
+        async function encryptText() {
+            const text = document.getElementById('cipherText').value.trim();
+            const key = document.getElementById('cipherKey').value.trim();
+            const language = document.querySelector('input[name="cipherLanguage"]:checked').value;
+            
+            if (!text) {
+                showWarning('Введите текст для шифрования.', 'Шифрование');
+                return;
+            }
+            
+            if (!key) {
+                showWarning('Введите ключ шифрования.', 'Шифрование');
+                return;
+            }
+            
+            const result = await api('POST', '/api/encrypt', { 
+                Text: text,      // С большой буквы для C#
+                Key: key,        // С большой буквы для C#
+                Language: language  // С большой буквы для C#
+            });
+            
+            if (result.result) {
+                displayCipherResult(result, 'encrypt');
+                loadHistory();
+            } else {
+                showError(result.error || 'Ошибка шифрования', 'Ошибка шифрования');
+            }
+        }
+
+        async function decryptText() {
+            const text = document.getElementById('cipherText').value.trim();
+            const key = document.getElementById('cipherKey').value.trim();
+            const language = document.querySelector('input[name="cipherLanguage"]:checked').value;
+            
+            if (!text) {
+                showWarning('Введите текст для расшифрования.', 'Расшифрование');
+                return;
+            }
+            
+            if (!key) {
+                showWarning('Введите ключ шифрования.', 'Расшифрование');
+                return;
+            }
+            
+            const result = await api('POST', '/api/decrypt', { 
+                Text: text,      // С большой буквы для C#
+                Key: key,        // С большой буквы для C#
+                Language: language  // С большой буквы для C#
+            });
+            
+            if (result.result) {
+                displayCipherResult(result, 'decrypt');
+                loadHistory();
+            } else {
+                showError(result.error || 'Ошибка расшифрования', 'Ошибка расшифрования');
+            }
+        }
+
+        function displayCipherResult(result, operation) {
+            const operationName = operation === 'encrypt' ? 'Шифрование' : 'Расшифрование';
+            const languageName = result.language === 'ru' ? 'Русский' : 'Английский';
+            
+            document.getElementById('operationDisplay').textContent = operationName;
+            document.getElementById('originalDisplay').textContent = result.original || '';
+            document.getElementById('resultDisplay').textContent = result.result || '';
+            document.getElementById('keyDisplay').textContent = result.key || '';
+            document.getElementById('languageDisplay').textContent = languageName;
+            
+            // Добавляем иконку операции
+            const operationIcon = operation === 'encrypt' ? '🔒' : '🔓';
+            document.getElementById('operationDisplay').innerHTML = 
+                `<span class="operation-badge ${operation}-badge">${operationIcon} ${operationName}</span>`;
+            
+            show('cipherResult');
+            
+            showSuccess(`${operationName} выполнено успешно! Результат сохранён в историю.`, 'Операция успешна');
+        }
+
+        // ========== ИСТОРИЯ ==========
+        async function loadHistory() {
+            if (!authToken) {
+                const element = document.getElementById('historyContent');
+                element.innerHTML = '<p style="text-align: center; color: var(--text-muted);">Для просмотра истории войдите в систему.</p>';
+                return;
+            }
+
+            const element = document.getElementById('historyContent');
+            element.innerHTML = '<p style="text-align: center; color: var(--text-muted);">Загрузка истории...</p>';
+
+            const result = await api('GET', '/api/history');
+            
+            if (Array.isArray(result)) {
+                if (result.length === 0) {
+                    element.innerHTML = '<p style="text-align: center; color: var(--text-muted);">📭 История операций пуста.</p>';
+                } else {
+                    let html = '';
+                    result.forEach(item => {
+                        const operationIcon = item.operation === 'encrypt' ? '🔒' : '🔓';
+                        const operationClass = item.operation === 'encrypt' ? 'encrypt-badge' : 'decrypt-badge';
+                        const operationName = item.operation === 'encrypt' ? 'Шифрование' : 'Расшифрование';
+                        const languageIcon = item.language === 'ru' ? '🇷🇺' : '🇺🇸';
+                        const languageText = item.language === 'ru' ? 'Русский' : 'Английский';
+                        const date = new Date(item.createdAt).toLocaleString('ru-RU');
+                        
+                        html += `
+                            <div class="history-item" style="margin-bottom: 16px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                    <div>
+                                        <span class="operation-badge ${operationClass}">${operationIcon} ${operationName}</span>
+                                        <span style="font-size: 0.9rem; color: var(--text-muted);">${languageIcon} ${languageText}</span>
+                                        <span style="font-size: 0.9rem; color: var(--text-muted); margin-left: 10px;">${date}</span>
+                                    </div>
+                                    <div style="font-size: 0.8rem; color: var(--text-muted);">ID: ${item.id.substring(0, 8)}...</div>
+                                </div>
+                                
+                                <div style="margin-bottom: 8px;">
+                                    <div><strong>Исходный текст:</strong></div>
+                                    <div style="background: #2a2a2a; padding: 8px; border-radius: 4px; margin-top: 4px; font-family: var(--monospace);">${escapeHtml(item.originalText)}</div>
+                                </div>
+                                
+                                <div style="margin-bottom: 8px;">
+                                    <div><strong>Результат:</strong></div>
+                                    <div style="background: #2a2a2a; padding: 8px; border-radius: 4px; margin-top: 4px; font-family: var(--monospace);">${escapeHtml(item.resultText)}</div>
+                                </div>
+                                
+                                <div style="margin-bottom: 12px;">
+                                    <div><strong>Ключ:</strong> ${escapeHtml(item.key)}</div>
+                                </div>
+                                
+                                <div class="history-actions">
+                                    <button class="btn-warning" onclick="copyToClipboard('${escapeHtml(item.resultText)}')">Копировать результат</button>
+                                    <button onclick="fillFromHistory('${escapeHtml(item.originalText)}', '${escapeHtml(item.key)}', '${item.operation}', '${item.language}')" class="btn-success">Использовать</button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    element.innerHTML = html;
+                }
+            } else {
+                element.innerHTML = `<p style="text-align: center; color: var(--danger);">❌ ${result?.error || 'Не удалось загрузить историю'}</p>`;
+                showError(result?.error || 'Не удалось загрузить историю', 'Ошибка загрузки');
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showSuccess('Текст скопирован в буфер обмена', 'Копирование');
+            });
+        }
+
+        function fillFromHistory(text, key, operation, language) {
+            // Заполняем быструю форму
+            document.getElementById('quickText').value = text;
+            document.getElementById('quickKey').value = key;
+            
+            // Устанавливаем язык в быстрой форме
+            const quickLanguageRadios = document.querySelectorAll('input[name="quickLanguage"]');
+            quickLanguageRadios.forEach(radio => {
+                radio.checked = (radio.value === language);
+            });
+            
+            // Если пользователь авторизован, заполняем и основную форму
+            if (authToken) {
+                document.getElementById('cipherText').value = text;
+                document.getElementById('cipherKey').value = key;
+                
+                // Устанавливаем язык в основной форме
+                const cipherLanguageRadios = document.querySelectorAll('input[name="cipherLanguage"]');
+                cipherLanguageRadios.forEach(radio => {
+                    radio.checked = (radio.value === language);
+                });
+                
+                showInfo('Данные заполнены в обе формы! Выберите операцию.', 'Заполнение из истории');
+            } else {
+                showInfo('Текст и ключ заполнены в быструю форму! Выберите операцию.', 'Заполнение из истории');
+            }
+            
+            document.getElementById('quickText').focus();
+        }
+
+        async function clearHistory() {
+            showConfirm(
+                'Удалить всю историю операций? Это действие нельзя отменить.',
+                'Очистка истории',
+                async () => {
+                    const result = await api('DELETE', '/api/history');
+                    
+                    if (result.message) {
+                        showSuccess(result.message, 'История очищена');
+                        loadHistory();
+                    } else {
+                        showError(result.error || 'Ошибка очистки истории', 'Ошибка');
+                    }
+                }
+            );
+        }
+
+        // ========== СМЕНА ПАРОЛЯ ==========
+        async function changePassword() {
+            const oldPassword = document.getElementById('oldPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            
+            if (!oldPassword || !newPassword || !confirmPassword) {
+                showWarning('Заполните все поля.', 'Смена пароля');
+                return;
+            }
+            
+            if (newPassword !== confirmPassword) {
+                showWarning('Новый пароль и подтверждение не совпадают.', 'Смена пароля');
+                return;
+            }
+            
+            if (oldPassword === newPassword) {
+                showWarning('Новый пароль должен отличаться от старого.', 'Смена пароля');
+                return;
+            }
+            
+            if (newPassword.length < 6) {
+                showWarning('Пароль должен быть не менее 6 символов', 'Смена пароля');
+                return;
+            }
+
+            const result = await api('POST', '/api/change-password', { 
+                OldPassword: oldPassword,  // С большой буквы для C#
+                NewPassword: newPassword   // С большой буквы для C#
+            });
+            
+            if (result.message) {
+                showSuccess(result.message, 'Пароль изменён');
+                // Очищаем поля
+                document.getElementById('oldPassword').value = '';
+                document.getElementById('newPassword').value = '';
+                document.getElementById('confirmPassword').value = '';
+            } else {
+                // Переводим ошибку на русский
+                const errorMessage = translateServerError(result.error || 'Не удалось сменить пароль');
+                showError(errorMessage, 'Ошибка смены пароля');
+            }
+        }
+
+        // ========== ИНИЦИАЛИЗАЦИЯ ==========
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Устанавливаем ссылку на сервер
+            document.getElementById('serverLink').href = SERVER_URL;
+            document.getElementById('serverLink').textContent = SERVER_URL;
+            
+            // Автофокус на поле логина
+            document.getElementById('loginUsername').focus();
+            
+            // Проверяем подключение к серверу
+            await testServerConnection();
+            
+            // Восстанавливаем сессию
+            if (restoreSession()) {
+                // Проверяем валидность токена
+                const test = await api('GET', '/api/auth/validate');
+                if (test.error && (test.status === 401 || test.status === 403)) {
+                    clearSession();
+                    updateUIGuest();
+                    showWarning('Сессия устарела. Войдите снова.', 'Ошибка сессии');
+                } else {
+                    updateUIAuthenticated();
+                }
+            } else {
+                updateUIGuest();
+            }
+            
+            // Добавляем обработчики Enter
+            document.getElementById('loginPassword').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') login();
+            });
+            
+            document.getElementById('regPassword').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') register();
+            });
+            
+            // Обработчик для быстрого шифрования по Ctrl+Enter
+            document.getElementById('quickText').addEventListener('keydown', (e) => {
+                if (e.ctrlKey && e.key === 'Enter') {
+                    quickEncryptText();
+                }
+                if (e.altKey && e.key === 'Enter') {
+                    quickDecryptText();
+                }
+            });
+            
+            // Обработчик для основного шифрования по Ctrl+Enter
+            document.getElementById('cipherText').addEventListener('keydown', (e) => {
+                if (e.ctrlKey && e.key === 'Enter') {
+                    encryptText();
+                }
+                if (e.altKey && e.key === 'Enter') {
+                    decryptText();
+                }
+            });
+        });
+
+        // ========== ГЛОБАЛЬНЫЙ ОБРАБОТЧИК ОШИБОК ==========
+        window.addEventListener('error', (event) => {
+            console.error('Глобальная ошибка:', event.error);
+            showError('Произошла ошибка в приложении. Проверьте консоль для подробностей.', 'Критическая ошибка');
+        });
+    </script>
+</body>
+</html>
